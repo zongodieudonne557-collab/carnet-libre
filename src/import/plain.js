@@ -258,14 +258,18 @@ function walk(node, out, depth) {
 }
 
 /**
- * Retire les feuilles de style et les attributs `style` AVANT l'analyse : le navigateur applique la règle de
+ * Retire les feuilles de style, les attributs `style` et les gestionnaires `onclick=…` AVANT l'analyse : le navigateur applique la règle de
  * sécurité de l'appli (pas de style en ligne) aussi aux pages analysées, et signalerait une erreur inutile.
  * Ce n'est pas une mesure de sécurité (l'analyseur n'exécute rien) : seulement du confort.
  */
 export function withoutStyles(html) {
   return html
     .replace(/<style\b[^>]*>[\s\S]*?<\/style\s*>/gi, '')
-    .replace(/<[a-z][^>]*>/gi, (tag) => (/\sstyle\s*=/i.test(tag) ? tag.replace(/\sstyle\s*=\s*(?:"[^"]*"|'[^']*')/gi, '') : tag));
+    .replace(/<[a-z][^>]*>/gi, (tag) =>
+      /\s(?:style|on[a-z]+)\s*=/i.test(tag)
+        ? tag.replace(/\s(?:style|on[a-z]+)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>"']+)/gi, '') // style="…", onclick="…" (les navigateurs récents signalent aussi ces gestionnaires)
+        : tag
+    );
 }
 
 /**

@@ -1,6 +1,7 @@
 // Import PDF : texte extrait avec PDF.js (fichier vendu avec l'appli, aucun envoi sur Internet).
 // Les pages scannées ou illisibles passent par l'OCR quand il est permis et disponible.
 import { reconstruct, toSections } from './pdftext.js';
+import { extractRules, prepareFrags } from './mathpdf.js';
 import { acceptOcr, confidenceWarning } from './ocrtext.js';
 import { ImportError, throwIfAborted } from './common.js';
 import { sleep } from '../util.js';
@@ -41,8 +42,11 @@ function friendly(e) {
   }
 }
 
-/** Fragments de texte de PDF.js → coordonnées « origine en haut à gauche » prêtes pour pdftext.js. */
-function toFrags(items, vp, Util) {
+/**
+ * Fragments de texte de PDF.js → coordonnées « origine en haut à gauche » prêtes pour pdftext.js.
+ * @param {(fontId: string) => string | undefined} [fontName] nom réel de la police (CMMI10, Cambria Math…), utile aux formules
+ */
+function toFrags(items, vp, Util, fontName) {
   const out = [];
   for (const it of items) {
     if (typeof it.str !== 'string') continue; // marqueurs de contenu
@@ -56,9 +60,46 @@ function toFrags(items, vp, Util) {
       size: Math.hypot(t[2], t[3]) || it.height || 10,
       dx: t[0] / len,
       dy: t[1] / len,
+      font: fontName?.(it.fontName),
+      h: it.height,
     });
   }
   return out;
+}
+
+/**
+ * Texte d'une page, prêt pour pdftext.js. Les formules (fractions, racines, sommes…) sont remises en ordre
+ * grâce aux traits dessinés sur la page et aux noms de polices (voir mathpdf.js).
+ * @param {any} page page PDF.js
+ * @param {number} pageNumber
+ * @param {{Util: any, OPS: any}} lib
+ * @returns {Promise<{input: {pageNumber: number, width: number, height: number, frags: any[], math: boolean}, structures: number}>}
+ */
+export async function readPage(page, pageNumber, lib) {
+  const vp = page.getViewport({ scale: 1 });
+  const tc = await page.getTextContent();
+  let rules = [];
+  const names = new Map();
+  const fontName = (id) => {
+    if (!names.has(id)) {
+      try {
+        names.set(id, page.commonObjs.get(id)?.name);
+      } catch {
+        names.set(id, undefined);
+      }
+    }
+    return names.get(id);
+  };
+  if (tc.items.length) {
+    try {
+      const ops = await page.getOperatorList();
+      rules = extractRules(ops.fnArray, ops.argsArray, lib.OPS, vp.transform);
+    } catch {
+      rules = []; // sans les traits, le texte reste lisible (en plus désordonné)
+    }
+  }
+  const prep = prepareFrags(toFrags(tc.items, vp, lib.Util, fontName), rules);
+  return { input: { pageNumber, width: vp.width, height: vp.height, frags: prep.frags, math: prep.math }, structures: prep.structures };
 }
 
 const IMAGE_OP_NAMES = [
@@ -123,6 +164,7 @@ export async function extractPdf(bytes, { signal, onProgress, ocr = 'auto', conf
     wasmUrl: URLS.wasm,
     isEvalSupported: false, // la politique de sécurité de l'appli interdit eval
     disableFontFace: true,
+    fontExtraProperties: true, // garde le nom réel des polices : c'est lui qui dit ce qui est une formule
     verbosity: lib.VerbosityLevel.ERRORS,
   });
 
@@ -141,12 +183,13 @@ export async function extractPdf(bytes, { signal, onProgress, ocr = 'auto', conf
 
     // 1. texte de chaque page
     const input = [];
+    const mathPages = [];
     for (let p = 1; p <= count; p++) {
       throwIfAborted(signal);
       const page = await doc.getPage(p);
-      const vp = page.getViewport({ scale: 1 });
-      const tc = await page.getTextContent();
-      input.push({ pageNumber: p, width: vp.width, height: vp.height, frags: toFrags(tc.items, vp, lib.Util) });
+      const one = await readPage(page, p, lib);
+      if (one.structures) mathPages.push(p);
+      input.push(one.input);
       page.cleanup();
       onProgress?.({ phase: 'read', done: p, total: count });
       if (p % 8 === 0) await sleep(0); // laisse respirer l'interface
@@ -250,6 +293,11 @@ export async function extractPdf(bytes, { signal, onProgress, ocr = 'auto', conf
           : `${unread.length} page(s) sont des images sans texte (pages ${list}) : elles sont ignorées sans OCR.`
       );
     }
+    if (mathPages.length) {
+      warnings.push(
+        `Formules de maths reconnues sur ${mathPages.length} page(s) (${mathPages.slice(0, 8).join(', ')}${mathPages.length > 8 ? '…' : ''}) et écrites en notation LaTeX entre « $ » : relis les formules importantes (fractions, systèmes d’équations).`
+      );
+    }
     if (garbled.length) warnings.push(`Texte douteux sur ${garbled.length} page(s) (${garbled.slice(0, 8).join(', ')}${garbled.length > 8 ? '…' : ''}) : formules ou police spéciale ?`);
 
     return {
@@ -261,6 +309,7 @@ export async function extractPdf(bytes, { signal, onProgress, ocr = 'auto', conf
         ocrPages,
         ocrConfidence: avgConfidence,
         garbledPages: garbled,
+        mathPages,
         strippedLines: rec.stats.removed,
       },
       warnings,

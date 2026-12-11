@@ -7,10 +7,12 @@
 // même ligne de base : on ne mélange donc jamais deux colonnes.
 //
 // Coordonnées : origine en haut à gauche, y vers le bas (après transformation de la page).
+import { MK, T0, T1, finalizeMath, stripMarks } from './mathtext.js';
 
 /**
- * @typedef {{str: string, x: number, y: number, w: number, size: number, dx?: number, dy?: number, vertical?: boolean}} Frag
- *   (dx, dy : direction de lecture du fragment ; absents = texte horizontal)
+ * @typedef {{str: string, x: number, y: number, w: number, size: number, dx?: number, dy?: number, vertical?: boolean, m?: boolean, tex?: boolean}} Frag
+ *   (dx, dy : direction de lecture du fragment ; absents = texte horizontal ;
+ *    m : le texte vient d'une police de maths ; tex : `str` est déjà du LaTeX — voir mathpdf.js)
  * @typedef {{text: string, x0: number, x1: number, y: number, size: number, chars: number}} Line
  */
 
@@ -23,7 +25,7 @@ const SUB = { 0: '₀', 1: '₁', 2: '₂', 3: '₃', 4: '₄', 5: '₅', 6: '�
 /** Convertit un fragment en exposant / indice Unicode ; sinon ^(…) / _(…). */
 function toScript(str, map, mark) {
   const s = str.trim();
-  if (!s || !/[\p{L}\p{N}]/u.test(s)) return str; // astérisque, dague… : on laisse tel quel
+  if (!s || !(/[\p{L}\p{N}]/u.test(s) || /^[+\-−=]$/.test(s))) return str; // astérisque, dague… : on laisse tel quel
   let out = '';
   for (const ch of s) {
     const m = map[ch];
@@ -31,6 +33,13 @@ function toScript(str, map, mark) {
     out += m;
   }
   return out;
+}
+
+/** Texte d'un fragment avec la marque « formule » (ou « LaTeX ») que finalizeMath() saura lire. */
+function marked(f, text) {
+  if (f.tex) return T0 + text + T1;
+  if (f.m) return text.replace(/\S+/g, (w) => MK + w);
+  return text;
 }
 
 const median = (arr) => {
@@ -114,7 +123,7 @@ export function buildLines(frags) {
 
     if (!cur) {
       if (!str.trim()) continue;
-      cur = { text: str, x0: f.x, x1: f.x + w, y: f.y, size, sizes: new Map(), chars: 0 };
+      cur = { text: marked(f, str), x0: f.x, x1: f.x + w, y: f.y, size, sizes: new Map(), chars: 0 };
       addSize(cur, size, str.length);
       continue;
     }
@@ -126,7 +135,8 @@ export function buildLines(frags) {
 
     if (!str.trim()) {
       // espace isolé : simple séparateur s'il est sur la ligne
-      if (Math.abs(dy) <= 0.3 * ref && forwards && !cur.text.endsWith(' ')) {
+      // (une espace plus étroite que 0,2 corps n'est pas une espace de mot : TeX en met avant un exposant)
+      if (Math.abs(dy) <= 0.3 * ref && forwards && w >= 0.2 * ref && !cur.text.endsWith(' ')) {
         cur.text += ' ';
         cur.x1 = Math.max(cur.x1, f.x + w);
       }
@@ -136,14 +146,16 @@ export function buildLines(frags) {
     // Un fragment plus petit, surélevé ou abaissé, collé à la fin de la ligne = exposant / indice.
     // (À tester avant « même ligne de base » : un indice n'est abaissé que de ~0,2 corps.)
     // (un exposant touche le caractère qui précède et reste court : jamais après une espace, jamais une phrase)
-    const small = size <= 0.86 * ref && str.trim().length <= 6 && !cur.text.endsWith(' ') && !str.startsWith(' ');
+    const small = !f.tex && size <= 0.86 * ref && str.trim().length <= 6 && !cur.text.endsWith(' ') && !str.startsWith(' ');
     const near = forwards && gap <= 0.8 * ref;
-    const isSup = small && near && dy < -0.12 * ref && dy > -0.8 * ref;
+    // (après une grande parenthèse fermante, l'exposant est plus haut que d'habitude)
+    const supMax = /[)\]}]$/.test(stripMarks(cur.text)) ? 1.4 : 0.8;
+    const isSup = small && near && dy < -0.12 * ref && dy > -supMax * ref;
     const isSub = small && near && dy > 0.1 * ref && dy < 0.55 * ref;
     const sameBaseline = Math.abs(dy) <= 0.3 * ref && forwards;
 
     if (isSup || isSub) {
-      cur.text += isSup ? toScript(str, SUP, '^') : toScript(str, SUB, '_');
+      cur.text += marked(f, isSup ? toScript(str, SUP, '^') : toScript(str, SUB, '_'));
       cur.x1 = Math.max(cur.x1, f.x + w);
     } else if (sameBaseline) {
       let sep = '';
@@ -151,12 +163,12 @@ export function buildLines(frags) {
         if (gap > 3 * ref) sep = ' | '; // grand vide : colonnes d'un tableau
         else if (gap > 0.16 * ref) sep = ' ';
       }
-      cur.text += sep + str;
+      cur.text += sep + marked(f, str);
       cur.x1 = Math.max(cur.x1, f.x + w);
       addSize(cur, size, str.length);
     } else {
       close();
-      cur = { text: str, x0: f.x, x1: f.x + w, y: f.y, size, sizes: new Map(), chars: 0 };
+      cur = { text: marked(f, str), x0: f.x, x1: f.x + w, y: f.y, size, sizes: new Map(), chars: 0 };
       addSize(cur, size, str.length);
     }
   }
@@ -165,7 +177,7 @@ export function buildLines(frags) {
   for (let i = 0; i < lines.length - 1; i++) {
     const b = lines[i];
     const t = lines[i + 1];
-    if (LONE_BULLET.test(b.text) && Math.abs(t.y - b.y) <= 0.7 * Math.max(b.size, t.size) && t.x0 >= b.x1 - 0.5 * b.size) {
+    if (LONE_BULLET.test(stripMarks(b.text)) && Math.abs(t.y - b.y) <= 0.7 * Math.max(b.size, t.size) && t.x0 >= b.x1 - 0.5 * b.size) {
       lines.splice(i, 2, { ...t, text: `${b.text} ${t.text}`, x0: Math.min(b.x0, t.x0), chars: 0 });
     }
   }
@@ -276,6 +288,8 @@ export function joinLines(prev, next) {
 }
 const join = joinLines;
 
+const DISPLAY_MATH = /^\$\$[^$]+\$\$$/;
+
 function layoutPage(page, ctx) {
   const { lines } = page;
   if (!lines.length) return [];
@@ -298,6 +312,13 @@ function layoutPage(page, ctx) {
     const next = lines[i + 1];
     const gapBefore = prev ? ln.y - prev.y : Infinity;
     const gapAfter = next ? next.y - ln.y : Infinity;
+
+    // formule seule sur sa ligne : un bloc à part, qu'on ne recolle jamais au paragraphe voisin
+    if (DISPLAY_MATH.test(ln.text)) {
+      flush();
+      blocks.push({ kind: 'm', text: ln.text, size: ln.size });
+      continue;
+    }
 
     // une ligne qui commence par une puce n'est jamais un titre (la puce peut être en plus gros corps)
     const startsWithBullet = BULLET.test(ln.text);
@@ -390,14 +411,23 @@ export function textQuality(text) {
 
 // ------------------------------------------------------------------ 7. point d'entrée
 /**
- * @param {{pageNumber: number, width?: number, height?: number, frags: Frag[]}[]} input
+ * @param {{pageNumber: number, width?: number, height?: number, frags: Frag[], math?: boolean}[]} input
  * @param {{stripRepeated?: boolean}} [opts]
- * @returns {{pages: {pageNumber: number, text: string, chars: number, garbled: boolean}[], stats: {body: number, removed: number}}}
+ * @returns {{pages: {pageNumber: number, text: string, chars: number, garbled: boolean, math: boolean}[], stats: {body: number, removed: number}}}
  */
 export function reconstruct(input, opts = {}) {
   const pages = input.map((p) => {
     const o = orient(p.frags || [], p.width || 0, p.height || 0);
-    return { pageNumber: p.pageNumber, height: o.height || 0, lines: buildLines(o.frags) };
+    const lines = buildLines(o.frags);
+    // formules : les passages marqués deviennent du LaTeX ($…$) ; sans marque, le texte reste tel quel
+    for (const l of lines) {
+      const t = finalizeMath(l.text);
+      if (t !== l.text) {
+        l.text = t;
+        l.chars = t.length;
+      }
+    }
+    return { pageNumber: p.pageNumber, height: o.height || 0, lines, math: !!p.math };
   });
   const body = bodySizeOf(pages);
   const removed = opts.stripRepeated === false ? 0 : stripRepeated(pages);
@@ -405,8 +435,9 @@ export function reconstruct(input, opts = {}) {
   const ctx = { body, levelOf };
   const out = pages.map((p) => {
     const text = blocksToMarkdown(layoutPage(p, ctx));
-    const q = textQuality(text);
-    return { pageNumber: p.pageNumber, text, chars: q.chars, garbled: q.garbled };
+    // les formules LaTeX ne comptent pas dans le jugement « texte lisible ? » (elles ressemblent à du charabia)
+    const q = textQuality(p.math ? text.replace(/\$\$?[^$]*\$\$?/g, ' ') : text);
+    return { pageNumber: p.pageNumber, text, chars: q.chars, garbled: q.garbled, math: p.math };
   });
   return { pages: out, stats: { body, removed } };
 }
