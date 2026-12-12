@@ -11,6 +11,7 @@ import { secretInput, segmented } from '../controls.js';
 import { h, icon, mount, plural, toast } from '../dom.js';
 import { href } from '../router.js';
 import { dataSection } from '../settings-data.js';
+import { installSection } from '../settings-install.js';
 import { offlineSection } from '../settings-offline.js';
 import { voiceSection } from '../settings-voice.js';
 
@@ -400,6 +401,7 @@ export default async function settingsView({ root, onCleanup, setTitle }) {
     { id: 'ia', title: 'Intelligence artificielle', icon: 'sparkles', el: aiSection() },
     { id: 'apparence', title: 'Apparence', icon: 'sun', el: lookSection(onCleanup) },
     { id: 'voix', title: 'Lecture à voix haute', icon: 'volume-2', el: voiceSection() },
+    { id: 'installer', title: 'Installer l’appli', icon: 'monitor', el: installSection(onCleanup) },
     { id: 'hors-ligne', title: 'Hors ligne', icon: 'wifi-off', el: offlineSection(onCleanup) },
     { id: 'donnees', title: 'Mes données', icon: 'hard-drive', el: dataSection() },
     { id: 'apropos', title: 'À propos', icon: 'info', el: aboutSection() },

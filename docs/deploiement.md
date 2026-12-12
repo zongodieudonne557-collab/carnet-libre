@@ -1,5 +1,7 @@
 # Déployer Carnet Libre
 
+> Tu veux seulement **l'installer sur ton ordinateur** ? Lis plutôt [Installer Carnet Libre sur ton ordinateur](installer-sur-ordinateur.md).
+
 Carnet Libre est un ensemble de fichiers statiques : **pas de serveur à faire tourner, pas de compilation**. N'importe quel hébergement de fichiers convient.
 
 ## 1. Sur ton ordinateur (le plus privé)

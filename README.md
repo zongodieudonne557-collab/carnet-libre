@@ -31,6 +31,7 @@ L'appli est un site statique : n'importe quel hébergeur de fichiers convient (G
 
 - [Confidentialité](PRIVACY.md) : ce qui reste sur l'appareil, ce qui peut partir, comment garder le contrôle.
 - [Obtenir une clé d'IA gratuite](docs/obtenir-une-cle-gratuite.md) (et ce que ça implique).
+- [Installer sur ton ordinateur](docs/installer-sur-ordinateur.md) : en une fenêtre à part, avec une icône, même sans Internet.
 - [Déployer](docs/deploiement.md) : sur ton ordinateur, sur GitHub Pages, ailleurs ; publier une nouvelle version.
 - [Ajouter un service d'IA](docs/ajouter-un-fournisseur.md).
 - [Licences des composants tiers](THIRD_PARTY_LICENSES.md).

@@ -2234,3 +2234,15 @@ details.help summary {
 .offline-action .icon {
   vertical-align: -0.2em;
 }
+
+/* ---------------------------------------------------------------- réglages : installer l'appli */
+.install-body {
+  margin: var(--s3) 0;
+}
+.install-steps {
+  margin: var(--s1) 0 0;
+  padding-left: 1.3rem;
+}
+.install-steps li + li {
+  margin-top: var(--s1);
+}

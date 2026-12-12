@@ -4,6 +4,7 @@ import { getSettings, loadSettings, subscribe, updateSettings } from './settings
 import { applyFontScale, applyTheme } from './ui/theme.js';
 import { focusMain, h, icon, mount, toast } from './ui/dom.js';
 import { currentPath, href, navigate, route, start } from './ui/router.js';
+import { watchInstall } from './install.js';
 import { watchJobs } from './ui/jobs-notify.js';
 import { loadData } from './ui/store.js';
 
@@ -183,6 +184,7 @@ function fatal(title, text) {
 }
 
 async function boot() {
+  watchInstall(); // l'événement d'installation n'arrive qu'une fois : on l'écoute avant tout le reste
   try {
     await openDB();
     await loadSettings();
