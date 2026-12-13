@@ -1,0 +1,14 @@
+{
+ "gochi-hand.jpg": {
+  "text": "Un algorithme est une suite d’instructions qui permet de résoudre un problème. Une boucle répète une action tant qu’une condition est vraie. Une variable stocke une valeur : par exemple, age = 17.",
+  "ink": "violet",
+  "paper": "seyes",
+  "font": "gochi-hand"
+ },
+ "reenie-beanie.jpg": {
+  "text": "Une suite est arithmétique si on passe d’un terme au suivant en ajoutant toujours le même nombre r, appelé raison. Exemple : 3, 7, 11, 15 est une suite de raison 4. Le terme général est u(n) = u(0) + n × r.",
+  "ink": "bleu",
+  "paper": "seyes",
+  "font": "reenie-beanie"
+ }
+}

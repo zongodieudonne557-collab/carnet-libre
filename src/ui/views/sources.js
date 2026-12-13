@@ -7,6 +7,7 @@ import { estimateTokens } from '../../text/normalize.js';
 import { formatBytes, formatDate } from '../../util.js';
 import { confirmDialog, h, icon, mount, openDialog, plural, toast, announce } from '../dom.js';
 import { formatCount, kindIcon, kindLabel, wordsOf } from '../labels.js';
+import { reviewHandwriting } from '../handwriting-review.js';
 import { renderMarkdown } from '../markdown.js';
 import { invalidate } from '../store.js';
 
@@ -18,6 +19,7 @@ export default async function sourcesView({ root, shell, signal, onCleanup }) {
   const queue = []; // éléments en cours d'import
   let running = false;
   let seq = 0;
+  let handwriting = false; // l'interrupteur « photos écrites à la main » (valable pour les images ajoutées ensuite)
 
   const fileInput = h('input', { type: 'file', multiple: true, accept: ACCEPT, hidden: true, 'aria-label': 'Choisir des fichiers', onchange: (e) => addFiles([...e.target.files]).then(() => (e.target.value = '')) });
   const cameraInput = h('input', { type: 'file', accept: 'image/*', capture: 'environment', hidden: true, 'aria-label': 'Prendre une photo', onchange: (e) => addFiles([...e.target.files]).then(() => (e.target.value = '')) });
@@ -31,6 +33,15 @@ export default async function sourcesView({ root, shell, signal, onCleanup }) {
       h('button.btn.btn-primary', { type: 'button', onclick: () => fileInput.click() }, icon('folder-open'), 'Choisir des fichiers'),
       h('button.btn', { type: 'button', onclick: () => cameraInput.click() }, icon('camera'), 'Prendre une photo'),
       h('button.btn', { type: 'button', onclick: pasteText }, icon('clipboard-paste'), 'Coller du texte')
+    ),
+    h(
+      'div.hw-option',
+      h(
+        'label.switch',
+        h('input', { type: 'checkbox', role: 'switch', id: 'hw-switch', 'aria-describedby': 'hw-switch-hint', onchange: (e) => (handwriting = e.target.checked) }),
+        h('span', 'Les photos sont écrites à la main')
+      ),
+      h('p.small.muted', { id: 'hw-switch-hint' }, 'Pour un cahier ou des notes manuscrites : tu pourras relire et corriger le texte avant de l’ajouter. Laisse décoché pour du texte imprimé.')
     ),
     fileInput,
     cameraInput
@@ -138,7 +149,11 @@ export default async function sourcesView({ root, shell, signal, onCleanup }) {
           ocr != null || warn
             ? h(
                 'span.chips',
-                ocr != null ? h(`span.chip${ocr < 75 ? '.chip-warn' : ''}`, `Lu par OCR · confiance ${ocr} %`) : null,
+                s.meta?.handwriting
+                  ? h(`span.chip${s.meta.reviewed ? '.chip-ok' : '.chip-warn'}`, s.meta.reviewed ? 'Écriture à la main · relue' : `Écriture à la main · confiance ${ocr} %`)
+                  : ocr != null
+                    ? h(`span.chip${ocr < 75 ? '.chip-warn' : ''}`, `Lu par OCR · confiance ${ocr} %`)
+                    : null,
                 warn ? h('span.chip.chip-warn', icon('triangle-alert', { size: 14 }), plural(s.meta.warnings.length, 'remarque')) : null
               )
             : null
@@ -255,7 +270,7 @@ export default async function sourcesView({ root, shell, signal, onCleanup }) {
 
   async function addFiles(files) {
     if (!files.length) return;
-    for (const file of files) queue.push({ id: ++seq, file, name: file.name || 'fichier', status: 'wait', done: 0, total: 0, note: 'En attente…', warnings: [], controller: new AbortController() });
+    for (const file of files) queue.push({ id: ++seq, file, name: file.name || 'fichier', status: 'wait', done: 0, total: 0, note: 'En attente…', warnings: [], handwriting, controller: new AbortController() });
     paintQueue();
     run();
   }
@@ -301,6 +316,7 @@ export default async function sourcesView({ root, shell, signal, onCleanup }) {
         try {
           const res = await importer.importFile(item.file, {
             signal: item.controller.signal,
+            handwriting: item.handwriting,
             onProgress: (p) => {
               item.phase = p.phase;
               item.done = p.done;
@@ -309,6 +325,21 @@ export default async function sourcesView({ root, shell, signal, onCleanup }) {
               paintQueueItem(item);
             },
           });
+          if (res.handwriting) {
+            // l'écriture à la main est mal lue : on la fait relire avant de la ranger dans le carnet
+            item.done = item.total = 1;
+            item.note = 'À toi de relire le texte…';
+            paintQueueItem(item);
+            const text = await reviewHandwriting({ file: item.file, text: res.pages[0].text, doubtful: res.doubtful });
+            if (text == null) {
+              item.status = 'cancelled';
+              item.note = 'Pas ajouté : tu as renoncé à la relecture.';
+              paintQueue();
+              continue;
+            }
+            res.pages = [{ label: null, text }];
+            res.meta = { ...res.meta, reviewed: true };
+          }
           item.note = 'Enregistrement…';
           paintQueueItem(item);
           const source = await save(res);

@@ -1,6 +1,7 @@
 // OCR hors ligne (Tesseract.js + modèle français « best_int », embarqués dans vendor/).
 // Navigateur uniquement. Aucun envoi sur Internet : le moteur, le modèle et l'image restent sur l'appareil.
 import { reflowOcr } from './ocrtext.js';
+import { doubtfulWords, enhanceHandwriting, grayFromRgba, meanWordConfidence, wordsOfBlocks } from './handwriting.js';
 
 const BASE = new URL('../../vendor/tesseract/', import.meta.url);
 
@@ -125,6 +126,24 @@ export function flatten(canvas) {
 }
 
 /**
+ * Traitement spécial pour une page écrite à la main (voir handwriting.js) : niveaux adaptatifs puis redressement.
+ * Le canvas reçu doit déjà avoir un fond uniforme (sortie de `prepareForOcr`).
+ * @returns {{canvas: HTMLCanvasElement, angle: number}}
+ */
+export function enhanceCanvasForHandwriting(canvas) {
+  const { width: w, height: h } = canvas;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  const { img, angle } = enhanceHandwriting(grayFromRgba(ctx.getImageData(0, 0, w, h).data, w, h));
+  const out = ctx.createImageData(w, h);
+  for (let i = 0, j = 0; i < img.g.length; i++, j += 4) {
+    out.data[j] = out.data[j + 1] = out.data[j + 2] = img.g[i];
+    out.data[j + 3] = 255;
+  }
+  ctx.putImageData(out, 0, 0);
+  return { canvas, angle };
+}
+
+/**
  * Crée un moteur d'OCR (un worker Tesseract). À fermer avec `close()`.
  * @param {{onStatus?: (m: object) => void}} [opts]
  */
@@ -154,7 +173,7 @@ export async function createOcr({ onStatus } = {}) {
         if (m?.status === 'recognizing text') progressCb?.(m.progress);
       },
     });
-    await worker.setParameters({ user_defined_dpi: '300' });
+    await worker.setParameters({ user_defined_dpi: '300', tessedit_pageseg_mode: '6' }); // 6 = un seul bloc de texte (le réglage d'origine de Tesseract.js)
   } catch (e) {
     throw Object.assign(new Error(`Le moteur d’OCR n’a pas pu démarrer (${e?.message || e}).`), { code: 'failed' });
   }
@@ -163,13 +182,16 @@ export async function createOcr({ onStatus } = {}) {
   return {
     /**
      * @param {HTMLCanvasElement|ImageBitmap|Blob|File} source
-     * @param {{signal?: AbortSignal, onProgress?: (p: number) => void, prepare?: boolean}} [opts]
-     * @returns {Promise<{text: string, confidence: number, raw: string}>}
+     * @param {{signal?: AbortSignal, onProgress?: (p: number) => void, prepare?: boolean, handwriting?: boolean}} [opts]
+     *   `handwriting` : la page est écrite à la main (traitement d'image adapté, lecture par blocs de texte, mots douteux repérés).
+     * @returns {Promise<{text: string, confidence: number, raw: string, handwriting?: boolean, words?: {text: string, confidence: number}[], doubtful?: {text: string, confidence: number}[], angle?: number}>}
      */
-    async recognize(source, { signal, onProgress, prepare = true } = {}) {
+    async recognize(source, { signal, onProgress, prepare = true, handwriting = false } = {}) {
       if (closed) throw new Error('Le moteur d’OCR est fermé.');
       if (signal?.aborted) throw abortError();
-      const canvas = prepare ? await prepareForOcr(source) : source;
+      let canvas = prepare ? await prepareForOcr(source) : source;
+      let angle = 0;
+      if (handwriting) ({ canvas, angle } = enhanceCanvasForHandwriting(canvas));
       progressCb = onProgress || null;
       const onAbort = () => {
         closed = true;
@@ -177,8 +199,26 @@ export async function createOcr({ onStatus } = {}) {
       };
       signal?.addEventListener('abort', onAbort, { once: true });
       try {
-        const { data } = await worker.recognize(canvas);
-        return { text: reflowOcr(data.text), confidence: Math.round(data.confidence), raw: data.text };
+        if (!handwriting) {
+          const { data } = await worker.recognize(canvas);
+          return { text: reflowOcr(data.text), confidence: Math.round(data.confidence), raw: data.text };
+        }
+        await worker.setParameters({ tessedit_pageseg_mode: '4' }); // colonne de texte de hauteurs de lignes variables
+        try {
+          const { data } = await worker.recognize(canvas, {}, { blocks: true });
+          const words = wordsOfBlocks(data.blocks);
+          return {
+            text: reflowOcr(data.text),
+            confidence: meanWordConfidence(words) ?? Math.round(data.confidence),
+            raw: data.text,
+            handwriting: true,
+            words,
+            doubtful: doubtfulWords(words),
+            angle: Math.round(angle * 10) / 10,
+          };
+        } finally {
+          if (!closed) await worker.setParameters({ tessedit_pageseg_mode: '6' }); // réglage habituel (texte imprimé)
+        }
       } catch (e) {
         if (signal?.aborted) throw abortError();
         throw e;

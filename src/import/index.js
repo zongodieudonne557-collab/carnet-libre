@@ -141,10 +141,11 @@ export function createImporter(session = {}) {
   return {
     /**
      * @param {File} file
-     * @param {{signal?: AbortSignal, onProgress?: Function, title?: string}} [opts]
-     * @returns {Promise<{title: string, kind: string, pages: {label: string|null, text: string}[], meta: object, warnings: string[]}>}
+     * @param {{signal?: AbortSignal, onProgress?: Function, title?: string, handwriting?: boolean}} [opts]
+     *   `handwriting` : les images sont écrites à la main (lecture adaptée ; le résultat porte alors `handwriting: true` et la liste `doubtful` des mots à relire)
+     * @returns {Promise<{title: string, kind: string, pages: {label: string|null, text: string}[], meta: object, warnings: string[], handwriting?: boolean, doubtful?: {text: string, confidence: number}[]}>}
      */
-    async importFile(file, { signal, onProgress, title } = {}) {
+    async importFile(file, { signal, onProgress, title, handwriting = false } = {}) {
       const name = file.name || 'document';
       if (!file.size) throw new ImportError('Ce fichier est vide.', 'empty');
       if (file.size > LIMITS.maxBytes) throw new ImportError(`Ce fichier est trop volumineux (${formatBytes(file.size)}). La limite est de ${formatBytes(LIMITS.maxBytes)}.`, 'too_big');
@@ -173,14 +174,20 @@ export function createImporter(session = {}) {
             let r;
             try {
               const ocr = await getOcr();
-              r = await ocr.recognize(file, { signal, onProgress: (p) => onProgress?.({ phase: 'ocr', done: p, total: 1 }) });
+              r = await ocr.recognize(file, { signal, handwriting, onProgress: (p) => onProgress?.({ phase: 'ocr', done: p, total: 1 }) });
             } catch (e) {
               if (e?.name === 'AbortError') engine = null;
               throw e;
             }
-            if (!acceptOcr(r)) throw new ImportError('Aucun texte lisible n’a été trouvé sur cette image. Essaie une photo plus nette, bien éclairée et cadrée sur le texte imprimé (l’écriture manuscrite est mal lue).', 'empty');
+            if (handwriting) {
+              // la personne relira et corrigera : on ne refuse que l'image où il n'y a presque rien à lire
+              if (r.text.replace(/\s/g, '').length < 15) throw new ImportError('Presque aucun texte n’a été reconnu sur cette photo. Essaie avec plus de lumière, bien à plat, en cadrant seulement la page écrite.', 'empty');
+              res = { pages: [{ label: null, text: r.text }], meta: { kind: 'image', handwriting: true, ocrConfidence: r.confidence }, handwriting: true, doubtful: r.doubtful };
+              break;
+            }
+            if (!acceptOcr(r)) throw new ImportError('Aucun texte lisible n’a été trouvé sur cette image. Essaie une photo plus nette, bien éclairée et cadrée sur le texte imprimé. Si c’est de l’écriture à la main, coche « Les photos sont écrites à la main » avant d’ajouter la photo.', 'empty');
             const cw = confidenceWarning(r.confidence);
-            if (cw) warnings.push(cw);
+            if (cw) warnings.push(`${cw} Si c’est de l’écriture à la main, recommence en cochant « Les photos sont écrites à la main ».`);
             res = { pages: [{ label: null, text: r.text }], meta: { kind: 'image', ocrConfidence: r.confidence } };
             break;
           }

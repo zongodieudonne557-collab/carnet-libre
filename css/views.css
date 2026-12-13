@@ -667,6 +667,59 @@ a.cover:hover {
 .dropzone .btn-row {
   justify-content: center;
 }
+.hw-option {
+  max-width: 34rem;
+  margin: var(--s4) auto 0;
+  text-align: left;
+}
+.hw-option .switch {
+  font-weight: 700;
+}
+.hw-option p {
+  margin: var(--s1) 0 0;
+}
+
+/* relecture d'une page écrite à la main */
+.hw-review {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s4);
+}
+@media (min-width: 52rem) {
+  .hw-review {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    align-items: start;
+  }
+}
+.hw-photo {
+  margin: 0;
+  max-height: 60vh;
+  overflow: auto;
+  border: 2px solid var(--rule-strong);
+  border-radius: var(--r-md);
+  background: var(--paper-3);
+}
+.hw-photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.hw-text {
+  width: 100%;
+  min-height: 12rem;
+  margin-top: var(--s2);
+  resize: vertical;
+  line-height: 1.6;
+}
+.hw-doubts {
+  margin-top: var(--s3);
+}
+.hw-doubts p {
+  margin: 0 0 var(--s2);
+}
+.hw-doubt.is-seen {
+  opacity: 0.6;
+}
 
 .queue {
   display: grid;

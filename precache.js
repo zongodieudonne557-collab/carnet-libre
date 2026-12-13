@@ -1,9 +1,9 @@
 // Fichier généré par « npm run precache » : ne pas modifier à la main.
 // Il change dès qu'un fichier de l'appli change, ce qui déclenche la mise à jour du mode hors ligne.
 self.PRECACHE = {
- "version": "94f31f7b1757",
+ "version": "c7fe0ca31b1c",
  "lazyVersion": "6cc4bb54be2b",
- "shellBytes": 1419963,
+ "shellBytes": 1437098,
  "lazyBytes": 14880128,
  "shell": [
   "css/base.css",
@@ -29,6 +29,7 @@ self.PRECACHE = {
   "src/desktop.js",
   "src/import/common.js",
   "src/import/docx.js",
+  "src/import/handwriting.js",
   "src/import/index.js",
   "src/import/mathpdf.js",
   "src/import/mathtext.js",
@@ -61,6 +62,7 @@ self.PRECACHE = {
   "src/ui/backup.js",
   "src/ui/controls.js",
   "src/ui/dom.js",
+  "src/ui/handwriting-review.js",
   "src/ui/icons.js",
   "src/ui/jobs-notify.js",
   "src/ui/labels.js",
