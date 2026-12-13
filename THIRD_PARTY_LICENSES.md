@@ -18,6 +18,10 @@ Les versions exactes sont dans `vendor/VERSIONS.json` ; le script `npm run vendo
 
 Les outils de test (Playwright, fake-indexeddb…) ne sont pas livrés avec l'appli.
 
+## Version PC (installateur Windows)
+
+L'installateur et la version portable contiennent en plus [Electron](https://www.electronjs.org) 45.7.0 (licence MIT), qui embarque Chromium et Node.js. Les textes de licence de ces composants (`LICENSE.electron.txt` et `LICENSES.chromium.html`) sont installés avec le programme, dans son dossier. L'installateur est fabriqué avec [electron-builder](https://www.electron.build) (MIT) et NSIS (licence zlib/libpng), qui servent à la fabrication et ne sont pas des parties de l'appli.
+
 ## Lucide
 
 ```

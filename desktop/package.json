@@ -1,6 +1,6 @@
 {
   "name": "carnet-libre-desktop",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Carnet Libre pour Windows : la même appli, dans sa propre fenêtre, avec un installateur .exe.",
   "private": true,
   "license": "MIT",
@@ -48,8 +48,7 @@
       "target": [
         "nsis",
         "portable"
-      ],
-      "artifactName": "Carnet-Libre-${version}-${arch}-${target}.${ext}"
+      ]
     },
     "nsis": {
       "oneClick": false,
@@ -60,13 +59,17 @@
       "shortcutName": "Carnet Libre",
       "deleteAppDataOnUninstall": false,
       "language": "1036",
-      "buildUniversalInstaller": false
+      "buildUniversalInstaller": false,
+      "artifactName": "Carnet-Libre-Installateur-${version}-${arch}.${ext}"
     },
     "linux": {
       "target": "dir",
       "category": "Education"
     },
-    "publish": null
+    "publish": null,
+    "portable": {
+      "artifactName": "Carnet-Libre-Portable-${version}-${arch}.${ext}"
+    }
   },
   "repository": "github:zongodieudonne557-collab/carnet-libre"
 }

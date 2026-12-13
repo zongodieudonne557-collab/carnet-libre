@@ -31,6 +31,7 @@ L'appli est un site statique : n'importe quel hébergeur de fichiers convient (G
 
 - [Confidentialité](PRIVACY.md) : ce qui reste sur l'appareil, ce qui peut partir, comment garder le contrôle.
 - [Obtenir une clé d'IA gratuite](docs/obtenir-une-cle-gratuite.md) (et ce que ça implique).
+- [Version PC (.exe pour Windows)](docs/version-pc.md) : un vrai programme, tout inclus, même sans Internet.
 - [Installer sur ton ordinateur](docs/installer-sur-ordinateur.md) : en une fenêtre à part, avec une icône, même sans Internet.
 - [Déployer](docs/deploiement.md) : sur ton ordinateur, sur GitHub Pages, ailleurs ; publier une nouvelle version.
 - [Ajouter un service d'IA](docs/ajouter-un-fournisseur.md).
@@ -42,6 +43,7 @@ L'appli est un site statique : n'importe quel hébergeur de fichiers convient (G
 npm test                 # tests unitaires (Node) — moteur d'import, recherche, IA, base de données
 npm run test:browser     # import de fichiers dans un vrai Chromium (nécessite : npx playwright install chromium)
 npm run test:e2e         # parcours complets : réglages, cartes, quiz, fiches, causerie, diapos, hors ligne
+npm run test:desktop     # version PC : lance la vraie fenêtre Electron (sous Linux sans écran : xvfb-run -a npm run test:desktop)
 npm run precache         # après toute modification de l'appli : met à jour la liste du mode hors ligne
 ```
 
@@ -60,11 +62,14 @@ Les appels aux services d'IA sont testés contre un faux serveur (`scripts/mock-
 | ✅ | Réglages (choix de l'IA, clés, consentement, sauvegarde) et page Confidentialité | fait, testé |
 | ✅ | Modes d'étude : cartes, quiz, fiches, causerie (podcast), diapos narrées — avec ou sans IA | fait, testé dans un vrai navigateur (voix de synthèse non vérifiables sans voix installée) |
 | ✅ | Mode hors ligne (PWA) : l'appli s'ouvre sans Internet, OCR et lecteur de PDF préparables à l'avance, mises à jour proposées sans recharger de force | fait, testé dans un vrai navigateur |
+| ✅ | PDF de maths : fractions, racines, sommes, intégrales et systèmes remis en ordre, écrits en LaTeX | fait, testé sur des PDF LaTeX / XeLaTeX (pas sur du Word ou GeoGebra) |
+| ✅ | Installation sur ordinateur (bouton dans les Réglages) | fait, testé : Chromium juge l'appli installable |
+| ✅ | Version PC : installateur et version portable pour Windows (Electron) | fait ; testée dans la vraie fenêtre sous Linux, rejouée sur Windows par GitHub à la construction ; l'installateur n'a pas été essayé à la main |
 | ✅ | Tests de bout en bout, confidentialité, licences, guide de clé gratuite, déploiement | fait |
 
-**Limites connues** : pas d'import par lien web ni YouTube (la politique CSP l'interdit volontairement) ; pas de modèle d'IA qui tourne dans le navigateur ; les PDF très mathématiques peuvent donner du texte désordonné ; l'écriture manuscrite est mal lue par l'OCR ; les voix de lecture dépendent de l'appareil.
+**Limites connues** : pas d'import par lien web ni YouTube (la politique CSP l'interdit volontairement) ; pas de modèle d'IA qui tourne dans le navigateur ; les PDF de maths non LaTeX (Word, scans) restent moins bien ordonnés ; l'écriture manuscrite est mal lue par l'OCR ; les voix de lecture dépendent de l'appareil.
 
-**Ce qui n'a pas pu être vérifié** (faute d'accès depuis l'environnement de développement) : le comportement des **vrais** services d'IA (Groq, Gemini, OpenRouter, Mistral : CORS, quotas, noms de modèles), la qualité des **voix de synthèse** sur ton appareil (le navigateur de test n'en a pas) et l'installation sur un vrai téléphone. Tout le reste est couvert par des tests automatiques. Si quelque chose se comporte autrement chez toi, ouvre une « issue ».
+**Ce qui n'a pas pu être vérifié** (faute d'accès depuis l'environnement de développement) : le comportement des **vrais** services d'IA (Groq, Gemini, OpenRouter, Mistral : CORS, quotas, noms de modèles), la qualité des **voix de synthèse** sur ton appareil (le navigateur de test n'en a pas), l'installation sur un vrai téléphone et celle de l'installateur Windows sur un vrai ordinateur de bureau (sa construction et ses vérifications sont rejouées sur Windows par GitHub, voir [la version PC](docs/version-pc.md)). Tout le reste est couvert par des tests automatiques. Si quelque chose se comporte autrement chez toi, ouvre une « issue ».
 
 ## Organisation du code
 
@@ -82,6 +87,7 @@ src/
   db.js           stockage local (IndexedDB), export / import / effacement
   settings.js     réglages et consentements (les clés d'API restent en mémoire sauf accord)
 sw.js             service worker (mode hors ligne) ; precache.js : sa liste de fichiers, générée
+desktop/          version PC (Electron) : fenêtre sécurisée, installateur Windows ; lit les mêmes fichiers
 vendor/           bibliothèques tierces (versionnées : pas de build)
 docs/             guides (clé gratuite, déploiement, ajouter un fournisseur)
 scripts/          serveur local, faux serveur d'IA, génération des icônes

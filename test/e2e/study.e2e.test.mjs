@@ -10,6 +10,18 @@ import { CORS, cspViolations, dbGet, launch, openApp } from './helpers.mjs';
 
 let env;
 let mock;
+
+/** L'enregistrement d'une carte est asynchrone (IndexedDB) : on attend que la base ait rattrapé l'écran avant de la lire. */
+async function eventually(read, ok, ms = 4000) {
+  const end = Date.now() + ms;
+  let last = await read();
+  while (!ok(last) && Date.now() < end) {
+    await new Promise((r) => setTimeout(r, 50));
+    last = await read();
+  }
+  return last;
+}
+
 before(async () => {
   env = await launch();
   mock = await createMockServer();
@@ -88,7 +100,7 @@ test('cartes : une séance au clavier, annuler, et la progression est gardée', 
   await page.keyboard.press('z');
   await page.waitForSelector('.flash-reveal, .grade-key');
   const changed = async () => (await items('cards')).filter((c) => JSON.stringify(c.srs) !== JSON.stringify(before.find((b) => b.id === c.id).srs));
-  assert.equal((await changed()).length, 0, 'annuler remet la carte dans son état d’avant');
+  assert.equal((await eventually(changed, (l) => l.length === 0)).length, 0, 'annuler remet la carte dans son état d’avant');
 
   // noter de nouveau, puis quitter : la note est conservée
   await page.keyboard.press('Space');
@@ -97,7 +109,7 @@ test('cartes : une séance au clavier, annuler, et la progression est gardée', 
   await page.waitForSelector('.flash-reveal');
   await page.getByRole('button', { name: 'Quitter' }).click();
   await page.waitForSelector('.tiles, .stats, .flash-start, .rev-start, h2');
-  assert.equal((await changed()).length, 1, 'une seule carte a changé : celle qu’on a notée « Facile »');
+  assert.equal((await eventually(changed, (l) => l.length === 1)).length, 1, 'une seule carte a changé : celle qu’on a notée « Facile »');
 
   // rechargement : la progression est toujours là
   await page.reload();

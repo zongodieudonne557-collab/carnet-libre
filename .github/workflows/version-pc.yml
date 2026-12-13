@@ -1,0 +1,120 @@
+# Version PC de Carnet Libre : construit l'installateur Windows (.exe) et la version portable, les vérifie sur un vrai
+# Windows (la vraie fenêtre est lancée et testée), puis les publie dans « Releases » quand on crée une version (étiquette vX.Y.Z).
+#
+# Pour obtenir les .exe sans publier de version : onglet « Actions » → « Version PC (Windows) » → « Run workflow »,
+# puis télécharger les fichiers en bas de la page de l'exécution (section « Artifacts »).
+name: Version PC (Windows)
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    name: Windows ${{ matrix.arch }}
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            script: dist
+            unpacked: win-unpacked
+          - arch: ia32
+            script: dist:ia32
+            unpacked: win-ia32-unpacked
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            desktop/package-lock.json
+
+      - name: Installer les outils de la version PC
+        working-directory: desktop
+        run: npm ci
+
+      - name: Installer les outils de test
+        run: npm ci --ignore-scripts
+
+      - name: Règles du processus principal (tests unitaires)
+        run: node --test test/unit/desktop.test.mjs test/unit/install.test.mjs
+
+      - name: Construire l'installateur et la version portable
+        working-directory: desktop
+        run: npm run ${{ matrix.script }}
+
+      - name: Lancer la vraie fenêtre sur Windows et vérifier les fonctions (PDF, OCR, IA locale, liens, exports…)
+        id: smoke
+        continue-on-error: true
+        shell: bash
+        env:
+          CARNET_PACKAGED: ${{ github.workspace }}/desktop/dist/${{ matrix.unpacked }}/Carnet Libre.exe
+        run: node --test --test-concurrency=1 test/desktop/desktop.test.mjs
+
+      - name: Résumé
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "### Version PC — Windows ${{ matrix.arch }}"
+            echo
+            if [ "${{ steps.smoke.outcome }}" = "success" ]; then
+              echo "Vérifications dans la vraie fenêtre : **toutes réussies**."
+            else
+              echo "Vérifications dans la vraie fenêtre : **au moins une a échoué** (voir le journal de l'étape correspondante). Les fichiers sont tout de même fournis."
+            fi
+            echo
+            ls -l desktop/dist/*.exe | awk '{ printf "- %s (%.1f Mo)\n", $NF, $5/1048576 }'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: carnet-libre-windows-${{ matrix.arch }}
+          path: desktop/dist/*.exe
+          if-no-files-found: error
+
+  publier:
+    name: Publier dans « Releases »
+    needs: windows
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: La version de l'étiquette correspond à celle de l'appli
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if [ "${GITHUB_REF_NAME}" != "v${version}" ]; then
+            echo "L'étiquette ${GITHUB_REF_NAME} ne correspond pas à la version ${version} de package.json" >&2
+            exit 1
+          fi
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: fichiers
+          merge-multiple: true
+
+      - name: Empreintes (pour vérifier que le fichier téléchargé est intact)
+        working-directory: fichiers
+        run: sha256sum *.exe > SHA256SUMS.txt && cat SHA256SUMS.txt
+
+      - name: Créer ou compléter la version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release create "$GITHUB_REF_NAME" --title "Carnet Libre $GITHUB_REF_NAME" --generate-notes \
+              --notes "Version PC de Carnet Libre. Lis le guide : https://github.com/${GITHUB_REPOSITORY}/blob/main/docs/version-pc.md"
+          fi
+          gh release upload "$GITHUB_REF_NAME" fichiers/* --clobber

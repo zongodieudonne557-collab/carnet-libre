@@ -1,6 +1,6 @@
 # Confidentialité
 
-*Dernière mise à jour : 1er novembre 2026. La même information est dans l'appli (menu « Confidentialité »), où elle est tirée du même code que les écrans : les deux ne peuvent pas se contredire.*
+*Dernière mise à jour : 13 décembre 2026. La même information est dans l'appli (menu « Confidentialité »), où elle est tirée du même code que les écrans : les deux ne peuvent pas se contredire.*
 
 **En deux phrases :** tes cours restent sur ton appareil. Ils ne partent sur Internet que si tu choisis toi-même une IA en ligne et que tu l'acceptes, et seulement les extraits utiles à ta demande.
 
@@ -25,6 +25,15 @@ Les conditions des fournisseurs sont relevées sur leurs pages officielles à la
 ## Mode hors ligne
 
 Un service worker (`sw.js`) garde les **fichiers de l'appli** pour qu'elle s'ouvre sans Internet. Il ne voit ni ne garde jamais tes données ni les requêtes vers une IA : celles-ci partent directement du navigateur vers le service choisi. « Tout effacer » (Réglages) retire aussi ce cache.
+
+## Dans la version PC (le programme pour Windows)
+
+- Tes carnets sont gardés dans un dossier de ton compte Windows (`%APPDATA%\Carnet Libre`), jamais sur un serveur. Désinstaller le programme les conserve ; « Tout effacer » (Réglages → « Mes données ») les supprime.
+- Il n'y a **pas de mise à jour automatique, pas de rapport d'erreur, pas de statistiques** : le programme ne se connecte à rien tant que tu n'as pas choisi une IA en ligne.
+- La fenêtre **refuse toute connexion** en dehors des services d'IA proposés dans les Réglages et de ton propre ordinateur (IA locale comme Ollama), même si une page essayait d'en ouvrir une. Les liens cliqués s'ouvrent dans ton navigateur habituel, jamais dans la fenêtre.
+- La page de l'appli n'a accès ni aux fichiers de ton ordinateur ni à Node : seuls l'impression et l'enregistrement en PDF passent par l'ordinateur, et seulement quand tu cliques.
+- Le correcteur d'orthographe n'est utilisé que s'il est fourni par ton système : le programme ne télécharge aucun dictionnaire.
+- Le programme n'est pas signé par un éditeur reconnu (voir [docs/version-pc.md](docs/version-pc.md)) : Windows peut afficher un avertissement au premier lancement. Vérifie l'empreinte du fichier téléchargé si tu veux t'assurer qu'il est intact.
 
 ## Lecture à voix haute
 

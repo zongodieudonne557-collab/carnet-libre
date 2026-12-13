@@ -2,10 +2,11 @@
 // Les faits sur les fournisseurs viennent de src/ai/providers.js : ils ne peuvent pas se contredire.
 import { CHECKED_ON, PROVIDERS, PROVIDER_ORDER } from '../../ai/providers.js';
 import { kindChip, privacyBlock } from '../ai-gate.js';
+import { isDesktop } from '../../desktop.js';
 import { h, icon, mount } from '../dom.js';
 import { href } from '../router.js';
 
-const UPDATED_ON = '1er novembre 2026';
+const UPDATED_ON = '13 décembre 2026';
 
 const section = (id, ic, title, ...content) =>
   h('section.set', { 'aria-labelledby': `p-${id}` }, h('h2', { id: `p-${id}` }, icon(ic, { size: 26 }), title), content);
@@ -41,6 +42,21 @@ export default async function privacyView({ root, setTitle }) {
           h('li', 'Pas de compte, pas de cookie, pas de publicité, pas de statistiques, pas de pisteur. Aucune police ni bibliothèque n’est chargée depuis un autre site : tout vient du même endroit que l’appli, et la règle de sécurité du navigateur l’impose.')
         )
       ),
+
+      isDesktop()
+        ? section(
+            'pc',
+            'monitor',
+            'Dans la version PC',
+            h(
+              'ul',
+              h('li', 'Tes carnets sont gardés dans un dossier de ton compte Windows, jamais sur un serveur. Désinstaller le programme les conserve ; « Tout effacer » (Réglages, « Mes données ») les supprime.'),
+              h('li', 'Pas de mise à jour automatique, pas de rapport d’erreur, pas de statistiques : le programme ne se connecte à rien tant que tu n’as pas choisi une IA en ligne.'),
+              h('li', 'La fenêtre refuse toute connexion en dehors des services d’IA proposés dans les Réglages et de ton propre ordinateur (IA locale comme Ollama), même si une page essayait d’en ouvrir une. Les liens s’ouvrent dans ton navigateur habituel.'),
+              h('li', 'La page de l’appli n’a accès ni aux fichiers de ton ordinateur ni à Node : seuls l’impression et l’enregistrement en PDF passent par l’ordinateur, et seulement quand tu cliques.')
+            )
+          )
+        : null,
 
       section(
         'cloud',

@@ -1,6 +1,6 @@
 {
   "name": "carnet-libre",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Carnet Libre — assistant de révision libre et gratuit : importe tes cours, discute avec eux (avec citations), génère flashcards, quiz, podcasts et diapos narrées. 100 % local.",
   "type": "module",
   "license": "MIT",
