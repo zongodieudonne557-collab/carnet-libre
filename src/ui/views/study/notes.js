@@ -8,6 +8,7 @@ import { download, formatDate, safeFilename } from '../../../util.js';
 import { copyText, h, icon, mount, plural, toast } from '../../dom.js';
 import { markdownToText, renderMarkdown } from '../../markdown.js';
 import { openPassage } from '../../passage.js';
+import { printButtons } from '../../printing.js';
 import { aiLine, field, genPanel, isRunning, jobStatus, launchJob, noSources, onJobChange, selectOf } from './common.js';
 
 const KIND_LABEL = { ...Object.fromEntries(Object.entries(NOTE_KINDS).map(([k, v]) => [k, v.label])), auto: 'Fiche automatique', reponse: 'Réponse gardée' };
@@ -151,7 +152,7 @@ export default async function notesView({ root, onCleanup, shell }) {
           'div.btn-row',
           h('button.btn.btn-sm', { type: 'button', onclick: async () => toast((await copyText(text())) ? 'Fiche copiée.' : 'Copie impossible : sélectionne le texte à la main.', { kind: 'ok', timeout: 2000 }) }, icon('copy', { size: 16 }), 'Copier'),
           h('button.btn.btn-sm', { type: 'button', onclick: () => download(`${safeFilename(n.title)}.md`, noteToFile(n), 'text/markdown;charset=utf-8') }, icon('download', { size: 16 }), 'Télécharger'),
-          h('button.btn.btn-sm', { type: 'button', onclick: () => window.print() }, icon('printer', { size: 16 }), 'Imprimer')
+          ...printButtons()
         )
       ),
       h('h2', { 'data-focus': '', tabindex: '-1' }, n.title),

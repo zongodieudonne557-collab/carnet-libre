@@ -1,8 +1,10 @@
 // Réglages : mode hors ligne (ce qui est déjà gardé sur l'appareil, et préparation à l'avance de l'OCR et des PDF).
+import { desktop } from '../desktop.js';
 import { lazySize, offlineStatus, offlineSupported, prepareOffline } from '../offline.js';
 import { h, icon, mount, toast } from './dom.js';
 
 export function offlineSection(onCleanup) {
+  if (desktop()) return desktopOffline();
   const root = h('div.offline');
   const list = h('ul.offline-list');
   const action = h('div.offline-action', { 'aria-live': 'polite' });
@@ -69,4 +71,15 @@ export function offlineSection(onCleanup) {
   if (offlineSupported()) lazySize().then((s) => ((size = s), paint()));
   else paint();
   return root;
+}
+
+/** Version PC : l'appli, le lecteur de PDF et la lecture de texte sur images sont installés avec le programme. */
+function desktopOffline() {
+  const ok = (label, yes) => h('li', h('span', label), h('span.chip.chip-ok', icon('circle-check', { size: 14 }), yes));
+  return h(
+    'div.offline',
+    h('p', 'Dans la version PC, tout est déjà installé sur ton ordinateur : rien à préparer. Carnet Libre s’ouvre et travaille sans Internet.'),
+    h('ul.offline-list', ok('L’appli', 'Installée sur l’ordinateur'), ok('Lecteur de PDF', 'Inclus'), ok('Lecture de texte sur images (OCR)', 'Incluse, en français')),
+    h('p.small.muted', 'Internet ne sert que si tu choisis une IA en ligne (Groq, Gemini, OpenRouter, Mistral).')
+  );
 }

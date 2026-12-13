@@ -1,0 +1,72 @@
+{
+  "name": "carnet-libre-desktop",
+  "version": "0.1.0",
+  "description": "Carnet Libre pour Windows : la même appli, dans sa propre fenêtre, avec un installateur .exe.",
+  "private": true,
+  "license": "MIT",
+  "author": "Carnet Libre",
+  "homepage": "https://github.com/zongodieudonne557-collab/carnet-libre",
+  "main": "main.cjs",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "prepare-app": "node scripts/prepare.mjs",
+    "start": "npm run prepare-app && electron .",
+    "pack": "npm run prepare-app && electron-builder --dir",
+    "dist": "npm run prepare-app && electron-builder --win --x64",
+    "dist:ia32": "npm run prepare-app && electron-builder --win --ia32"
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "org.carnetlibre.app",
+    "productName": "Carnet Libre",
+    "copyright": "Carnet Libre — licence MIT",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "lib/**",
+      "app/**",
+      "build/icon.png",
+      "package.json"
+    ],
+    "asar": true,
+    "electronLanguages": [
+      "fr",
+      "en-US"
+    ],
+    "compression": "normal",
+    "win": {
+      "icon": "build/icon.png",
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "artifactName": "Carnet-Libre-${version}-${arch}-${target}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "Carnet Libre",
+      "deleteAppDataOnUninstall": false,
+      "language": "1036",
+      "buildUniversalInstaller": false
+    },
+    "linux": {
+      "target": "dir",
+      "category": "Education"
+    },
+    "publish": null
+  },
+  "repository": "github:zongodieudonne557-collab/carnet-libre"
+}

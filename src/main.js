@@ -4,6 +4,7 @@ import { getSettings, loadSettings, subscribe, updateSettings } from './settings
 import { applyFontScale, applyTheme } from './ui/theme.js';
 import { focusMain, h, icon, mount, toast } from './ui/dom.js';
 import { currentPath, href, navigate, route, start } from './ui/router.js';
+import { isDesktop } from './desktop.js';
 import { watchInstall } from './install.js';
 import { watchJobs } from './ui/jobs-notify.js';
 import { loadData } from './ui/store.js';
@@ -220,6 +221,7 @@ async function boot() {
  * et c'est la personne qui choisit le moment de recharger (pas de page qui change sous ses doigts).
  */
 function registerWorker() {
+  if (isDesktop()) return; // version PC : tous les fichiers sont déjà sur l'ordinateur, pas de service worker
   if (!('serviceWorker' in navigator)) return;
   if (new URLSearchParams(location.search).has('nosw')) return;
   const hadController = !!navigator.serviceWorker.controller; // faux à la toute première visite : rien à proposer

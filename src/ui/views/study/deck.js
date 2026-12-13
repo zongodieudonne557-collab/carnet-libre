@@ -6,6 +6,7 @@ import { deckFromHeadings, deckToText } from '../../../study/build.js';
 import { copyText, h, icon, mount, plural, toast } from '../../dom.js';
 import { download, formatDate, safeFilename } from '../../../util.js';
 import { createAudioPlayer } from '../../audio-player.js';
+import { printButtons } from '../../printing.js';
 import { renderMarkdown, upgradeMath } from '../../markdown.js';
 import { aiLine, field, genPanel, isRunning, jobStatus, launchJob, noSources, onJobChange, selectOf, sourceChip } from './common.js';
 
@@ -214,7 +215,7 @@ export default async function deckView({ root, onCleanup, shell }) {
           'div.btn-row',
           h('button.btn.btn-sm', { type: 'button', onclick: async () => toast((await copyText(text())) ? 'Texte copié.' : 'Copie impossible : sélectionne le texte à la main.', { kind: 'ok', timeout: 2000 }) }, icon('copy', { size: 16 }), 'Copier le texte'),
           h('button.btn.btn-sm', { type: 'button', onclick: () => download(`${safeFilename(deck.title)}.txt`, text(), 'text/plain;charset=utf-8') }, icon('download', { size: 16 }), 'Télécharger'),
-          h('button.btn.btn-sm', { type: 'button', onclick: () => window.print() }, icon('printer', { size: 16 }), 'Imprimer')
+          ...printButtons()
         )
       ),
       h('h2', { 'data-focus': '', tabindex: '-1' }, deck.title),

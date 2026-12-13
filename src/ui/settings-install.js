@@ -1,8 +1,11 @@
 // Réglages : installer Carnet Libre comme une appli (icône sur le bureau, fenêtre à part, ouverture sans Internet).
+import { desktop } from '../desktop.js';
 import { installState, onInstallChange, promptInstall } from '../install.js';
 import { h, icon, mount, toast } from './dom.js';
 
 export function installSection(onCleanup) {
+  const d = desktop();
+  if (d) return desktopInstall(d);
   const root = h('div.install');
   const body = h('div.install-body', { 'aria-live': 'polite' });
 
@@ -43,4 +46,18 @@ export function installSection(onCleanup) {
   );
   paint();
   return root;
+}
+
+/** Version PC : déjà un programme installé ; on dit laquelle et comment la mettre à jour. */
+function desktopInstall(d) {
+  return h(
+    'div.install',
+    h('p', h('span.chip.chip-ok', icon('circle-check', { size: 14 }), 'Version PC'), ` Tu utilises Carnet Libre pour ordinateur, version ${d.version}${d.portable ? ' (portable)' : ''}.`),
+    h(
+      'p',
+      'Il n’y a pas de mise à jour automatique : rien ne se connecte à Internet sans que tu le décides. Pour passer à une nouvelle version, télécharge le nouvel installateur sur ',
+      h('a', { href: 'https://github.com/zongodieudonne557-collab/carnet-libre/releases', target: '_blank', rel: 'noopener noreferrer' }, 'la page des versions'),
+      ' et lance-le : tes carnets sont conservés.'
+    )
+  );
 }
