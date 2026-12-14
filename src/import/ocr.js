@@ -1,7 +1,7 @@
 // OCR hors ligne (Tesseract.js + modèle français « best_int », embarqués dans vendor/).
 // Navigateur uniquement. Aucun envoi sur Internet : le moteur, le modèle et l'image restent sur l'appareil.
 import { reflowOcr } from './ocrtext.js';
-import { doubtfulWords, enhanceHandwriting, grayFromRgba, meanWordConfidence, wordsOfBlocks } from './handwriting.js';
+import { doubtfulWords, enhanceHandwriting, grayFromRgba, linesOfBlocks, meanWordConfidence, reflowHandwriting, wordsOfBlocks } from './handwriting.js';
 
 const BASE = new URL('../../vendor/tesseract/', import.meta.url);
 
@@ -208,7 +208,7 @@ export async function createOcr({ onStatus } = {}) {
           const { data } = await worker.recognize(canvas, {}, { blocks: true });
           const words = wordsOfBlocks(data.blocks);
           return {
-            text: reflowOcr(data.text),
+            text: reflowHandwriting(linesOfBlocks(data.blocks)) || reflowOcr(data.text),
             confidence: meanWordConfidence(words) ?? Math.round(data.confidence),
             raw: data.text,
             handwriting: true,

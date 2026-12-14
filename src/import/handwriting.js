@@ -10,6 +10,8 @@
 //  2. redressement : une photo prise de travers fait lire les lignes de travers.
 //  3. lecture par blocs de texte (mode 4 de Tesseract) plutôt que « une seule colonne » : meilleure séparation des lignes.
 
+import { joinLines } from './pdftext.js';
+
 /** Convertit des pixels RGBA (ImageData.data) en niveaux de gris. */
 export function grayFromRgba(data, w, h) {
   const g = new Uint8ClampedArray(w * h);
@@ -154,6 +156,55 @@ export function wordsOfBlocks(blocks) {
       }
     }
   }
+  return out;
+}
+
+/**
+ * Lignes de texte (avec leur position) renvoyées par Tesseract. Servent à recoller les lignes d'un même paragraphe :
+ * en lecture manuscrite, Tesseract fait de presque chaque ligne un « paragraphe » à cause des lignes qui ondulent.
+ * @returns {{text: string, y0: number, y1: number}[]}
+ */
+export function linesOfBlocks(blocks) {
+  const out = [];
+  for (const b of blocks || []) {
+    for (const p of b.paragraphs || []) {
+      for (const l of p.lines || []) {
+        const text = String(l.text ?? '').replace(/\s+/g, ' ').trim();
+        const box = l.bbox || {};
+        if (text) out.push({ text, y0: Number(box.y0) || 0, y1: Number(box.y1) || 0 });
+      }
+    }
+  }
+  return out.sort((a, b) => a.y0 + a.y1 - (b.y0 + b.y1));
+}
+
+const BULLET = /^(?:[-•*·–—]\s|\d{1,2}[.)]\s)/;
+
+/**
+ * Remet les lignes en paragraphes : on recolle les lignes d'un même paragraphe (mots coupés réparés), et on ne coupe que
+ * devant une puce ou quand l'interligne est nettement plus grand que d'habitude (un vrai saut de paragraphe sur la page).
+ * @param {{text: string, y0: number, y1: number}[]} lines lignes de haut en bas
+ * @returns {string}
+ */
+export function reflowHandwriting(lines) {
+  if (!lines.length) return '';
+  const centers = lines.map((l) => (l.y0 + l.y1) / 2);
+  const pitches = centers.slice(1).map((c, i) => c - centers[i]).filter((d) => d > 0).sort((a, b) => a - b);
+  const typical = pitches.length ? pitches[Math.floor(pitches.length / 2)] : 0;
+  const paras = [];
+  let cur = null;
+  lines.forEach((l, i) => {
+    const bigGap = typical > 0 && i > 0 && centers[i] - centers[i - 1] > 1.7 * typical;
+    if (cur != null && !bigGap && !BULLET.test(l.text)) cur = joinLines(cur, l.text);
+    else {
+      if (cur != null) paras.push(cur);
+      cur = l.text;
+    }
+  });
+  if (cur != null) paras.push(cur);
+  // les puces se suivent à la ligne ; les vrais paragraphes sont séparés par une ligne vide
+  let out = paras[0];
+  for (let i = 1; i < paras.length; i++) out += BULLET.test(paras[i]) && BULLET.test(paras[i - 1]) ? `\n${paras[i]}` : `\n\n${paras[i]}`;
   return out;
 }
 

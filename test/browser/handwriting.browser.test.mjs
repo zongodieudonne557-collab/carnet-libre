@@ -74,6 +74,8 @@ test('écriture à la main : le mode dédié lit nettement mieux que la lecture 
   assert.ok(c1 + 0.15 <= c0, `le mode manuscrit doit faire au moins 15 points de mieux (${(c1 * 100).toFixed(0)} % contre ${(c0 * 100).toFixed(0)} %)`);
   assert.equal(hand.handwriting, true);
   assert.equal(print.handwriting, false);
+  console.log('# texte rendu :', JSON.stringify(hand.text));
+  assert.ok(hand.text.split('\n').length <= 2, 'les lignes de la page sont recollées en phrases, pas en lignes séparées par des blancs');
   assert.equal(print.words, null, 'le mode imprimé ne change pas : pas de liste de mots');
 });
 

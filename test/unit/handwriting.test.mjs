@@ -9,8 +9,10 @@ import {
   enhanceHandwriting,
   findWord,
   grayFromRgba,
+  linesOfBlocks,
   meanWordConfidence,
   percentile,
+  reflowHandwriting,
   rotateGray,
   skewAngle,
   wordsOfBlocks,
@@ -189,4 +191,36 @@ test('confiance moyenne : les longs mots comptent plus que les petits', () => {
 test('retrouver un mot dans le texte : sans tenir compte des majuscules', () => {
   assert.deepEqual(findWord('La Bastille est prise', 'bastille'), { start: 3, end: 11 });
   assert.equal(findWord('rien ici', 'xyz'), null);
+});
+
+const L = (text, y) => ({ text, y0: y - 20, y1: y + 20 });
+
+test('lignes manuscrites : recollées en un paragraphe, mot coupé réparé', () => {
+  const t = reflowHandwriting([L('Une suite est arithmé-', 100), L('tique si on passe d’un', 160), L('terme au suivant.', 220)]);
+  assert.equal(t, 'Une suite est arithmétique si on passe d’un terme au suivant.');
+});
+
+test('lignes manuscrites : un grand interligne ouvre un nouveau paragraphe, les puces restent des lignes à part', () => {
+  const t = reflowHandwriting([
+    L('Les suites', 100),
+    L('On définit une suite', 160),
+    L('par récurrence.', 220),
+    L('- arithmétique', 400),
+    L('- géométrique', 460),
+    L('Fin du cours', 700),
+  ]);
+  assert.equal(t, 'Les suites On définit une suite par récurrence.\n\n- arithmétique\n- géométrique\n\nFin du cours');
+});
+
+test('lignes manuscrites : une seule ligne, ou aucune', () => {
+  assert.equal(reflowHandwriting([L('Bonjour', 50)]), 'Bonjour');
+  assert.equal(reflowHandwriting([]), '');
+});
+
+test('lignes d’un résultat Tesseract : triées de haut en bas, texte nettoyé, lignes vides ignorées', () => {
+  const blocks = [
+    { paragraphs: [{ lines: [{ text: '  second   ligne\n', bbox: { y0: 100, y1: 140 } }, { text: '   ', bbox: { y0: 50, y1: 60 } }] }, { lines: [{ text: 'première', bbox: { y0: 10, y1: 50 } }] }] },
+  ];
+  assert.deepEqual(linesOfBlocks(blocks), [{ text: 'première', y0: 10, y1: 50 }, { text: 'second ligne', y0: 100, y1: 140 }]);
+  assert.deepEqual(linesOfBlocks(undefined), []);
 });

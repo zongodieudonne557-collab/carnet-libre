@@ -191,6 +191,30 @@ test('OCR : lecture du texte d’une photo, hors ligne, avec le moteur inclus da
   await app.close();
 });
 
+test('écriture à la main : l’interrupteur, la relecture à côté de la photo, puis l’ajout au carnet', { skip: SKIP, timeout: 240000 }, async () => {
+  const { app, page, log } = await launchApp(tmp('cl-hw-'));
+  const truth = JSON.parse(readFileSync(join(ROOT, 'test', 'fixtures', 'manuscrit', 'verite.json'), 'utf8'))['gochi-hand.jpg'].text;
+  const id = await page.evaluate(async () => (await import('/src/db.js')).createNotebook({ title: 'Cahier de test' }).then((n) => n.id));
+  await page.evaluate((h) => (location.hash = h), `#/n/${id}/sources`);
+  await page.waitForSelector('.dropzone');
+  await page.getByRole('switch', { name: /écrites à la main/ }).check();
+  await page.locator('input[type=file][aria-label="Choisir des fichiers"]').setInputFiles(join(ROOT, 'test', 'fixtures', 'manuscrit', 'gochi-hand.jpg'));
+  await page.waitForSelector('.hw-review', { timeout: 200000 });
+  assert.ok(await page.locator('.hw-photo img').evaluate((i) => i.complete && i.naturalWidth > 100), 'la photo est affichée dans la fenêtre de bureau');
+  const read = await page.getByRole('textbox', { name: /Texte lu sur la photo/ }).inputValue();
+  assert.ok(cer(read, truth) < 0.12, `texte lu : « ${read} »`);
+  await page.getByRole('button', { name: 'Ajouter au carnet' }).click();
+  await page.locator('.q-item[data-status=done]').waitFor();
+  const stored = await page.evaluate(async (nb) => (await import('/src/db.js')).listSources(nb), id);
+  assert.equal(stored.length, 1);
+  assert.equal(stored[0].meta.handwriting, true);
+  assert.equal(stored[0].meta.reviewed, true);
+  assert.deepEqual(log.errors, []);
+  assert.deepEqual(log.external, [], 'rien ne sort de l’ordinateur');
+  assert.deepEqual(await csp(page), []);
+  await app.close();
+});
+
 test('IA : une IA locale joignable sur l’ordinateur marche (cartes créées, reliées à leur extrait), rien d’autre ne sort', { skip: SKIP, timeout: 120000 }, async () => {
   const { app, page, log } = await launchApp(tmp('cl-ai-'));
   const id = await sampleNotebook(page);

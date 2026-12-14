@@ -31,9 +31,17 @@ export async function reviewHandwriting({ file, text, doubtful = [], title = 'Re
     return chip;
   });
 
+  const photo = h('figure.hw-photo', h('img', { src: url, alt: 'Ta page photographiée' }));
+  const zoom = h('button.btn.btn-quiet.btn-sm.hw-zoom', { type: 'button', 'aria-pressed': 'false' }, icon('maximize', { size: 16 }), 'Agrandir la photo');
+  zoom.addEventListener('click', () => {
+    const big = photo.classList.toggle('is-big');
+    zoom.setAttribute('aria-pressed', String(big));
+    zoom.lastChild.textContent = big ? 'Réduire la photo' : 'Agrandir la photo';
+  });
+
   const body = h(
     'div.hw-review',
-    h('figure.hw-photo', h('img', { src: url, alt: 'Ta page photographiée' })),
+    h('div.hw-left', photo, zoom),
     h(
       'div.hw-side',
       h('p.small', { id: 'hw-help' }, 'Compare avec la photo et corrige ce qui est faux. C’est ce texte, et seulement lui, qui servira ensuite pour les réponses, les cartes et les quiz.'),

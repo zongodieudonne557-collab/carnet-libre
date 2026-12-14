@@ -693,16 +693,30 @@ a.cover:hover {
 }
 .hw-photo {
   margin: 0;
-  max-height: 60vh;
+  max-height: 30vh;
   overflow: auto;
   border: 2px solid var(--rule-strong);
   border-radius: var(--r-md);
   background: var(--paper-3);
 }
+.hw-photo.is-big {
+  max-height: none;
+}
 .hw-photo img {
   display: block;
   width: 100%;
   height: auto;
+}
+.hw-zoom {
+  margin-top: var(--s2);
+}
+@media (min-width: 52rem) {
+  .hw-photo {
+    max-height: 60vh;
+  }
+  .hw-photo.is-big {
+    max-height: none;
+  }
 }
 .hw-text {
   width: 100%;

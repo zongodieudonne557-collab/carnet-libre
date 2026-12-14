@@ -424,7 +424,8 @@ test('fiche avec IA : chaque idée cite son extrait, et le numéro ouvre le pass
   assert.ok(n.refs.every((r) => r.chunkId && r.sourceTitle));
   await page.getByRole('button', { name: /^Ouvrir/ }).first().click();
   await page.waitForSelector('.note-view');
-  assert.ok(await page.locator('.note-prose .katex').count() >= 1, 'la formule est composée (KaTeX)');
+  // KaTeX se charge à la demande : on attend que la formule soit composée au lieu de la chercher tout de suite
+  await page.locator('.note-prose .katex').first().waitFor({ timeout: 15000 });
   const cite = page.locator('.note-prose button, .note-prose a').filter({ hasText: /^\[?\d+\]?$/ }).first();
   await cite.click();
   await page.locator('dialog[open]').waitFor();

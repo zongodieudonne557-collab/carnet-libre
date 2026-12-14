@@ -116,6 +116,20 @@ const SCREENS = [
   { name: 'causerie', path: (id) => `n/${id}/causerie` },
   { name: 'causerie (lecture)', path: (id) => `n/${id}/causerie`, then: async (page) => { await page.getByRole('button', { name: /Lire à voix haute/ }).click(); await page.waitForSelector('.transcript'); } },
   { name: 'diapos', path: (id) => `n/${id}/diapos`, then: async (page) => { await page.getByRole('button', { name: /Créer le diaporama/ }).click(); await page.waitForSelector('.deck-stage'); } },
+  {
+    name: 'sources (relecture d’une page manuscrite)',
+    path: (id) => `n/${id}/sources`,
+    then: async (page) => {
+      await page.getByRole('switch', { name: /écrites à la main/ }).check();
+      await page.locator('input[type=file][aria-label="Choisir des fichiers"]').setInputFiles(new URL('../fixtures/manuscrit/reenie-beanie.jpg', import.meta.url).pathname);
+      await page.waitForSelector('.hw-review', { timeout: 90000 });
+      await page.waitForFunction(() => document.querySelector('.hw-photo img')?.complete);
+    },
+    after: async (page) => {
+      await page.getByRole('button', { name: 'Ne pas ajouter' }).click();
+      await page.waitForSelector('.hw-review', { state: 'detached' });
+    },
+  },
   { name: 'réglages', path: () => 'reglages' },
   { name: 'confidentialité', path: () => 'confidentialite' },
 ];
@@ -136,6 +150,7 @@ for (const colorScheme of ['light', 'dark']) {
       await page.waitForTimeout(250);
       for (const v of await axeViolations(page)) problems.push(`[${s.name}] ${v}`);
       for (const v of await lowContrast(page)) problems.push(`[${s.name}] contraste : ${v}`);
+      await s.after?.(page);
     }
     await context.close();
     assert.deepEqual(problems, []);

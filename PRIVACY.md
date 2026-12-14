@@ -7,7 +7,7 @@
 ## Ce qui reste sur ton appareil
 
 - Carnets, sources (le texte tiré de tes fichiers), cartes, quiz, fiches, causeries, diapos et discussions sont enregistrés dans le navigateur (IndexedDB). Carnet Libre n'a **pas de serveur** : il n'en existe aucune copie ailleurs.
-- Tes fichiers ne sont pas envoyés pour être lus : PDF, Word, PowerPoint et photos (reconnaissance du texte, ou OCR) sont traités **dans ton navigateur**.
+- Tes fichiers ne sont pas envoyés pour être lus : PDF, Word, PowerPoint et photos, y compris les pages écrites à la main (reconnaissance du texte, ou OCR), sont traités **dans ton navigateur**.
 - Tes clés d'API ne sont gardées sur l'appareil que si tu coches « Mémoriser ». Sinon elles restent en mémoire et disparaissent à la fermeture de l'onglet. La clé d'un service n'est jamais envoyée à un autre.
 - Pas de compte, pas de cookie, pas de publicité, pas de statistiques, pas de pisteur.
 - Aucune police ni bibliothèque n'est chargée depuis un autre site. La politique de sécurité de la page (CSP, dans `index.html`) l'impose : le navigateur bloquerait toute tentative.
