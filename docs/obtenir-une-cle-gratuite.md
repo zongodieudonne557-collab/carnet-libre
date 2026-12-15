@@ -12,7 +12,7 @@ Une « clé d'API » est un mot de passe long que le fournisseur te donne : il p
 | **Ollama** (sur ton ordinateur) | 0, sans limite | rien | il faut un ordinateur assez récent (surtout de la mémoire), et installer Ollama |
 | **Groq** | offre gratuite, sans carte bancaire | extraits de tes cours | très rapide ; limites par minute et par jour |
 | **Google Gemini** | offre gratuite | extraits de tes cours | réservée aux 18 ans et plus ; avec le quota gratuit, Google peut réutiliser ce qui est envoyé |
-| **OpenRouter** | modèles gratuits (nom terminé par `:free`) | extraits de tes cours | quota gratuit faible ; dépend du modèle choisi |
+| **OpenRouter** | modèles gratuits (nom terminé par `:free`) | extraits de tes cours | quota gratuit faible ; dépend du modèle choisi ; **le seul où tu peux te connecter avec ton compte** au lieu de copier une clé (voir [connexion par compte](connexion-par-compte.md)) |
 | **Mistral** | plan gratuit « Expérimentation » | extraits de tes cours | numéro de téléphone demandé ; le plan gratuit peut servir à entraîner leurs modèles |
 
 Les chiffres et conditions exacts changent souvent : ils sont affichés **dans l'appli** (Réglages → Intelligence artificielle : choisis un service, le bloc de confidentialité apparaît juste dessous ; la page « Confidentialité » les reprend tous), avec la date à laquelle ils ont été relevés et un lien vers la page officielle. Relis-les : ce guide ne les recopie pas pour ne pas devenir faux.

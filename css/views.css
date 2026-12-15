@@ -2313,3 +2313,26 @@ details.help summary {
 .install-steps li + li {
   margin-top: var(--s1);
 }
+
+/* connexion avec un compte (OpenRouter) */
+.login-block {
+  margin: var(--s4) 0;
+  padding: var(--s4);
+  border: 2px solid var(--rule-strong);
+  border-radius: var(--r-md);
+  background: var(--paper-2);
+}
+.login-block h4 {
+  margin: 0 0 var(--s2);
+}
+.login-block > p {
+  margin-top: 0;
+}
+.login-block .btn-row {
+  margin-bottom: var(--s3);
+}
+.login-code {
+  margin-top: var(--s4);
+  padding-top: var(--s3);
+  border-top: 1px dashed var(--rule-strong);
+}

@@ -1,6 +1,7 @@
 // Réglages : IA (fournisseur, clé, modèle, accord d'envoi), apparence, voix, hors ligne, données, à propos.
 import { getApiKey, getSettings, hasConsent, revokeConsent, setApiKey, subscribe, updateSettings } from '../../settings.js';
 import { listModels, resolveConfig, testConnection } from '../../ai/client.js';
+import { takeJustConnected } from '../../ai/openrouter-login.js';
 import { suggestModel } from '../../ai/models.js';
 import { PROVIDERS, PROVIDER_ORDER, isLocalUrl } from '../../ai/providers.js';
 import { BUDGETS, CHARS_PER_TOKEN } from '../../ai/rag.js';
@@ -9,6 +10,7 @@ import { formatDate } from '../../util.js';
 import { askConsent, kindChip, privacyBlock } from '../ai-gate.js';
 import { secretInput, segmented } from '../controls.js';
 import { h, icon, mount, plural, toast } from '../dom.js';
+import { openrouterConnect } from '../openrouter-connect.js';
 import { href } from '../router.js';
 import { dataSection } from '../settings-data.js';
 import { installSection } from '../settings-install.js';
@@ -195,6 +197,8 @@ function providerPanel(p, rerender) {
   }
 
   const refreshBtn = h('button.btn', { type: 'button', onclick: (e) => refreshModels(e.currentTarget) }, icon('refresh-cw', { size: 18 }), 'Actualiser la liste');
+  // on vient de se connecter avec un compte : on charge la liste des modèles et on propose un modèle gratuit, une seule fois
+  if (p.id === 'openrouter' && takeJustConnected()) queueMicrotask(() => refreshModels(refreshBtn));
   const modelField = h(
     'div.field',
     h('label', { for: 'ai-model' }, 'Modèle'),
@@ -297,6 +301,8 @@ function providerPanel(p, rerender) {
   return h(
     'div.panel',
     h('h3', p.name),
+    p.id === 'openrouter' ? openrouterConnect({ rerender }) : null,
+    p.id === 'openrouter' ? h('p.label', 'Ou bien, sans connexion, avec une clé créée à la main :') : null,
     p.steps?.length ? h('ol.steps', p.steps.map((t) => h('li', t))) : null,
     p.keyUrl ? h('p', h('a.btn.btn-sm', { href: p.keyUrl, target: '_blank', rel: 'noopener noreferrer' }, icon('key-round', { size: 16 }), 'Ouvrir la page des clés', icon('external-link', { size: 14 }))) : null,
     privacyBlock(p),

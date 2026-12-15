@@ -6,7 +6,7 @@ import { isDesktop } from '../../desktop.js';
 import { h, icon, mount } from '../dom.js';
 import { href } from '../router.js';
 
-const UPDATED_ON = '13 décembre 2026';
+const UPDATED_ON = '15 décembre 2026';
 
 const section = (id, ic, title, ...content) =>
   h('section.set', { 'aria-labelledby': `p-${id}` }, h('h2', { id: `p-${id}` }, icon(ic, { size: 26 }), title), content);
@@ -39,7 +39,7 @@ export default async function privacyView({ root, setTitle }) {
           h('li', 'Tes fichiers ne sont pas envoyés pour être lus : les PDF, Word, PowerPoint et les photos, y compris les pages écrites à la main (reconnaissance du texte, ou OCR), sont traités directement dans ton navigateur.'),
           h('li', 'Tes clés d’API ne sont enregistrées sur l’appareil que si tu coches « Mémoriser ». Sinon elles restent en mémoire et disparaissent à la fermeture de l’onglet. La clé d’un service n’est jamais envoyée à un autre.'),
           h('li', 'Le mode hors ligne garde seulement les fichiers de l’appli, pour qu’elle s’ouvre sans Internet. Il ne voit ni ne garde jamais tes données, ni les demandes envoyées à une IA.'),
-          h('li', 'Pas de compte, pas de cookie, pas de publicité, pas de statistiques, pas de pisteur. Aucune police ni bibliothèque n’est chargée depuis un autre site : tout vient du même endroit que l’appli, et la règle de sécurité du navigateur l’impose.')
+          h('li', 'Pas de compte Carnet Libre, pas de cookie, pas de publicité, pas de statistiques, pas de pisteur. Aucune police ni bibliothèque n’est chargée depuis un autre site : tout vient du même endroit que l’appli, et la règle de sécurité du navigateur l’impose.')
         )
       ),
 
@@ -64,6 +64,11 @@ export default async function privacyView({ root, setTitle }) {
         'Ce qui peut partir sur Internet, avec ton accord',
         h('p', 'Seulement si tu choisis un service d’IA en ligne dans les ', link('/reglages', 'Réglages'), '. Quand tu poses une question ou lances une génération, l’appli envoie ta demande et quelques extraits de tes sources actives (pas tout le carnet, jamais les autres carnets) à ce service, directement depuis ton appareil. La quantité envoyée se règle dans les Réglages.'),
         h('p', 'Avant le premier envoi, l’appli t’affiche ce que le fournisseur dit faire de tes textes et te demande ton accord. Tu peux le retirer à tout moment.'),
+        h(
+          'p',
+          h('strong', 'Se connecter avec OpenRouter. '),
+          'Si tu utilises ce bouton (Réglages), tu es envoyé sur openrouter.ai pour te connecter : Carnet Libre ne voit jamais ton mot de passe. En retour, l’appli reçoit une clé liée à ton compte OpenRouter, qu’elle traite comme une clé collée à la main : gardée en mémoire seulement (sauf si tu coches « Mémoriser »), absente des sauvegardes, jamais envoyée à un autre service. Tu peux la révoquer sur openrouter.ai/keys. Le code reçu au retour ne reste pas dans la barre d’adresse. Les autres IA (Claude, ChatGPT, Gemini, DeepSeek, Meta) n’offrent pas de connexion par compte aux applis tierces : voir « docs/connexion-par-compte.md » dans le projet.'
+        ),
         listed
           ? h(
               'div.callout.callout-warn',

@@ -7,6 +7,7 @@ import { currentPath, href, navigate, route, start } from './ui/router.js';
 import { isDesktop } from './desktop.js';
 import { watchInstall } from './install.js';
 import { watchJobs } from './ui/jobs-notify.js';
+import { completeLoginOnBoot } from './ui/openrouter-connect.js';
 import { loadData } from './ui/store.js';
 
 const main = document.getElementById('main');
@@ -202,6 +203,7 @@ async function boot() {
   apply();
   subscribe(apply);
   buildHeader();
+  await completeLoginOnBoot(); // retour de « Se connecter avec OpenRouter » (?code=…) : termine la connexion avant le routeur
   document.getElementById('skip-link').addEventListener('click', (e) => {
     e.preventDefault(); // le « # » sert au routeur : on déplace le focus à la main
     focusMain();

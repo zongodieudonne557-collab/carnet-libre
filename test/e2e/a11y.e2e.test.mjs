@@ -131,6 +131,14 @@ const SCREENS = [
     },
   },
   { name: 'réglages', path: () => 'reglages' },
+  {
+    name: 'réglages (connexion avec OpenRouter)',
+    path: () => 'reglages',
+    then: async (page) => {
+      await page.locator('label.prov', { hasText: 'OpenRouter' }).click();
+      await page.waitForSelector('.login-block');
+    },
+  },
   { name: 'confidentialité', path: () => 'confidentialite' },
 ];
 

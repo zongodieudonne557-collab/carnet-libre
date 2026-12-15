@@ -1,9 +1,9 @@
 // Fichier généré par « npm run precache » : ne pas modifier à la main.
 // Il change dès qu'un fichier de l'appli change, ce qui déclenche la mise à jour du mode hors ligne.
 self.PRECACHE = {
- "version": "37f08f7e54cf",
+ "version": "61ad073e7c7c",
  "lazyVersion": "6cc4bb54be2b",
- "shellBytes": 1440010,
+ "shellBytes": 1459038,
  "lazyBytes": 14880128,
  "shell": [
   "css/base.css",
@@ -20,6 +20,7 @@ self.PRECACHE = {
   "src/ai/generate.js",
   "src/ai/json.js",
   "src/ai/models.js",
+  "src/ai/openrouter-login.js",
   "src/ai/prompts.js",
   "src/ai/providers.js",
   "src/ai/rag.js",
@@ -68,6 +69,7 @@ self.PRECACHE = {
   "src/ui/labels.js",
   "src/ui/markdown.js",
   "src/ui/notebook-form.js",
+  "src/ui/openrouter-connect.js",
   "src/ui/passage.js",
   "src/ui/printing.js",
   "src/ui/router.js",

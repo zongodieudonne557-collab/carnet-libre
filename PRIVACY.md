@@ -1,6 +1,6 @@
 # Confidentialité
 
-*Dernière mise à jour : 13 décembre 2026. La même information est dans l'appli (menu « Confidentialité »), où elle est tirée du même code que les écrans : les deux ne peuvent pas se contredire.*
+*Dernière mise à jour : 15 décembre 2026. La même information est dans l'appli (menu « Confidentialité »), où elle est tirée du même code que les écrans : les deux ne peuvent pas se contredire.*
 
 **En deux phrases :** tes cours restent sur ton appareil. Ils ne partent sur Internet que si tu choisis toi-même une IA en ligne et que tu l'acceptes, et seulement les extraits utiles à ta demande.
 
@@ -9,7 +9,7 @@
 - Carnets, sources (le texte tiré de tes fichiers), cartes, quiz, fiches, causeries, diapos et discussions sont enregistrés dans le navigateur (IndexedDB). Carnet Libre n'a **pas de serveur** : il n'en existe aucune copie ailleurs.
 - Tes fichiers ne sont pas envoyés pour être lus : PDF, Word, PowerPoint et photos, y compris les pages écrites à la main (reconnaissance du texte, ou OCR), sont traités **dans ton navigateur**.
 - Tes clés d'API ne sont gardées sur l'appareil que si tu coches « Mémoriser ». Sinon elles restent en mémoire et disparaissent à la fermeture de l'onglet. La clé d'un service n'est jamais envoyée à un autre.
-- Pas de compte, pas de cookie, pas de publicité, pas de statistiques, pas de pisteur.
+- Pas de compte Carnet Libre, pas de cookie, pas de publicité, pas de statistiques, pas de pisteur.
 - Aucune police ni bibliothèque n'est chargée depuis un autre site. La politique de sécurité de la page (CSP, dans `index.html`) l'impose : le navigateur bloquerait toute tentative.
 
 ## Ce qui peut partir sur Internet, avec ton accord
@@ -19,6 +19,7 @@ Seulement si tu choisis un service d'IA en ligne (Groq, Google Gemini, OpenRoute
 - Avant le premier envoi, l'appli te montre ce que le fournisseur dit faire de tes textes et te demande ton accord, service par service. Tu peux le retirer à tout moment.
 - **Gratuit ne veut pas dire sans contrepartie.** Avec certaines offres gratuites, le fournisseur peut lire et réutiliser ce que tu envoies (par exemple pour entraîner ses modèles). N'y mets ni données personnelles ni documents confidentiels.
 - Avec **Ollama** (sur ton ordinateur) ou **sans IA**, rien ne sort de ton appareil.
+- **« Se connecter avec OpenRouter »** (Réglages) : tu es envoyé sur openrouter.ai pour te connecter ; Carnet Libre ne voit jamais ton mot de passe. En retour, l'appli reçoit une clé liée à ton compte OpenRouter et la traite comme une clé collée à la main : en mémoire seulement (sauf « Mémoriser »), absente des sauvegardes, jamais envoyée à un autre service, révocable sur openrouter.ai/keys. Le code reçu au retour est retiré de la barre d'adresse. Les autres IA (Claude, ChatGPT, Gemini, DeepSeek, Meta) n'offrent pas de connexion par compte aux applis tierces : voir [docs/connexion-par-compte.md](docs/connexion-par-compte.md).
 
 Les conditions des fournisseurs sont relevées sur leurs pages officielles à la date indiquée dans l'appli (`CHECKED_ON` dans `src/ai/providers.js`). Elles changent : relis-les avant d'envoyer quoi que ce soit.
 

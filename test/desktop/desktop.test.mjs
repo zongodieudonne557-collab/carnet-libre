@@ -278,6 +278,63 @@ test('liens : ils s’ouvrent dans le navigateur de l’ordinateur, jamais dans 
   await app.close();
 });
 
+test('connexion OpenRouter : sur le PC, la page s’ouvre dans le navigateur de l’ordinateur et on colle le code (faux OpenRouter)', { skip: SKIP, timeout: 90000 }, async () => {
+  const { app, page, log } = await launchApp(tmp('cl-or-'));
+  await app.evaluate(({ shell }) => {
+    globalThis.__opened = [];
+    shell.openExternal = async (u) => void globalThis.__opened.push(u);
+  });
+  const seen = { exchange: [], models: [] };
+  const KEY = 'sk-or-v1-cle-de-test-0123456789';
+  const json = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'content-type': 'application/json' };
+  await app.context().route('https://openrouter.ai/**', async (route) => {
+    const req = route.request();
+    const u = new URL(req.url());
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: json });
+    if (u.pathname === '/api/v1/auth/keys') {
+      seen.exchange.push(JSON.parse(req.postData() || '{}'));
+      return route.fulfill({ status: 200, headers: json, body: JSON.stringify({ key: KEY }) });
+    }
+    if (u.pathname === '/api/v1/models') {
+      seen.models.push(req.headers().authorization);
+      return route.fulfill({ status: 200, headers: json, body: JSON.stringify({ data: [{ id: 'openrouter/free', name: 'Free Router' }] }) });
+    }
+    return route.fulfill({ status: 404, body: 'non prévu' });
+  });
+
+  await page.evaluate(() => (location.hash = '#/reglages'));
+  await page.waitForSelector('.prov-list');
+  await page.locator('label.prov', { hasText: 'OpenRouter' }).click();
+  await page.waitForSelector('.login-block');
+  await page.getByRole('button', { name: 'Se connecter avec OpenRouter' }).click();
+  await page.waitForSelector('#or-code'); // dans l'appli de bureau, pas de retour automatique : on colle le code
+  assert.equal(page.url().startsWith('app://carnet-libre/'), true, 'la fenêtre n’a pas quitté l’appli');
+
+  const opened = await app.evaluate(() => globalThis.__opened);
+  assert.equal(opened.length, 1, 'la page de connexion s’est ouverte une fois, dans le navigateur de l’ordinateur');
+  const auth = new URL(opened[0]);
+  assert.equal(auth.origin + auth.pathname, 'https://openrouter.ai/auth');
+  assert.equal(auth.searchParams.get('code_challenge_method'), 'S256');
+  assert.ok(auth.searchParams.get('code_challenge'));
+  assert.equal(auth.searchParams.get('callback_url'), null, 'pas d’adresse de retour : le code s’affiche chez OpenRouter');
+
+  await page.fill('#or-code', 'CODE-COLLE-A-LA-MAIN');
+  await page.getByRole('button', { name: 'Valider le code' }).click();
+  await page.waitForFunction(async () => !!(await import('/src/settings.js')).getApiKey('openrouter'), null, { timeout: 15000 });
+  assert.equal(seen.exchange.length, 1);
+  assert.equal(seen.exchange[0].code, 'CODE-COLLE-A-LA-MAIN');
+  assert.ok(seen.exchange[0].code_verifier, 'le secret PKCE est envoyé avec le code');
+  await page.waitForFunction(() => document.body.innerText.includes('openrouter/free') || document.body.innerText.includes('Free Router') || [...document.querySelectorAll('input')].some((i) => i.value === 'openrouter/free'), null, { timeout: 15000 });
+  assert.equal(seen.models[0], `Bearer ${KEY}`, 'la liste des modèles est demandée avec la clé reçue');
+  assert.equal(await page.evaluate(async () => (await import('/src/settings.js')).getApiKey('openrouter')), KEY);
+  // la clé n'est pas écrite sur le disque tant qu'on n'a pas coché « Mémoriser »
+  assert.equal(await page.evaluate(() => JSON.stringify(localStorage) + document.cookie).then((t) => t.includes(KEY)), false);
+  assert.deepEqual(await csp(page), [], 'pas de violation de la politique de sécurité');
+  assert.deepEqual(log.errors, [], 'erreurs de console');
+  assert.deepEqual(log.external.filter((x) => !x.includes('openrouter.ai')), []);
+  await app.close();
+});
+
 test('exports : un fichier téléchargé est bien enregistré sur le disque', { skip: SKIP }, async () => {
   const dir = tmp('cl-dl-');
   const { app, page } = await launchApp(tmp('cl-dlapp-'));

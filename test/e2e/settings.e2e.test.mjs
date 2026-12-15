@@ -304,7 +304,8 @@ test('confidentialité : page complète, faits des fournisseurs, rien d’extern
   const text = await page.locator('.privacy-page').innerText();
   assert.match(text, /Gemini et Mistral/, 'les offres qui réutilisent les textes sont nommées');
   assert.match(text, /25 octobre 2026/, 'date de relevé des conditions');
-  assert.match(text, /pas de compte, pas de cookie/i);
+  assert.match(text, /pas de compte Carnet Libre, pas de cookie/i);
+  assert.match(text, /Se connecter avec OpenRouter/, 'la connexion par compte est expliquée');
   await page.locator('details.help', { hasText: 'Gemini' }).locator('summary').click();
   assert.match(await page.locator('details.help[open]').innerText(), /18 ans/);
   assert.deepEqual(log.errors, []);
